@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <title>Business Simulation Test</title>
+    <style>
+        body {
+            font-family: "Helvetica Neue", Arial, sans-serif;
+            margin: 40px auto;
+            max-width: 600px;
+            background-color: #f4f4f4;
+            color: #333;
+            position: relative; /* Context for top-right layout alignment */
+        }
+        /* Top-Right Dropdown Layout Elements */
+        .top-right-nav {
+            position: absolute;
+            top: -20px;
+            right: 0;
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+        .wallet-display {
+            font-weight: bold;
+            font-size: 16px;
+            color: #2e7d32;
+            background: #e6ffe6;
+            padding: 5px 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        .dropdown {
+            position: relative;
+            display: inline-block;
+        }
+        .dropdown-content {
+            display: none;
+            position: absolute;
+            right: 0;
+            background-color: #ffffff;
+            min-width: 200px;
+            box-shadow: 0px 8px 16px 0px rgba(0,0,0,0.2);
+            padding: 12px;
+            z-index: 1;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            margin-top: 5px;
+        }
+        .dropdown-content label {
+            display: block;
+            margin-bottom: 5px;
+            font-size: 12px;
+            color: #666;
+        }
+        .dropdown-content input[type="text"] {
+            width: 100%;
+            padding: 6px;
+            margin-bottom: 8px;
+            box-sizing: border-box;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        .dropdown-content button {
+            width: 100%;
+            padding: 6px;
+        }
+        .show {
+            display: block;
+        }
+
+        .container {
+            background: #ffffff;
+            padding: 30px;
+            border: 1px solid #ccc;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+            margin-top: 40px;
+        }
+        h1 {
+            font-size: 24px;
+            margin-top: 0;
+            color: #222;
+        }
+        .form-group {
+            margin-bottom: 20px;
+        }
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-weight: bold;
+            color: #555;
+        }
+        input[type="text"] {
+            width: 100%;
+            padding: 10px;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+            box-sizing: border-box;
+            font-size: 14px;
+        }
+        button {
+            padding: 11px 20px;
+            background: #007BFF;
+            background: linear-gradient(to bottom, #0088cc, #005588);
+            color: white;
+            border: 1px solid #004477;
+            border-radius: 4px;
+            font-size: 14px;
+            font-weight: bold;
+            text-shadow: 0 -1px 0 rgba(0,0,0,0.25);
+            cursor: pointer;
+            box-shadow: inset 0 1px 0 rgba(255,255,255,0.2);
+        }
+        button:hover {
+            background: #005588;
+        }
+        button:disabled {
+            background: #e6e6e6 !important;
+            color: #999;
+            border-color: #ccc;
+            text-shadow: none;
+            box-shadow: none;
+            cursor: not-allowed;
+        }
+        #output {
+            margin-top: 20px;
+            padding: 12px;
+            border-radius: 4px;
+            font-weight: bold;
+            font-size: 16px;
+        }
+    </style>
+</head>
+<body>
+
+<!-- Top-Right Wallet and Dropdown Menu Shell -->
+<div class="top-right-nav">
+    <div class="wallet-display">Wallet: <span id="walletBalance">$0.00</span></div>
+    <div class="dropdown">
+        <button id="dropdownBtn">Wallet Menu ▼</button>
+        <div id="myDropdown" class="dropdown-content">
+            <p id="msgBelowClick" style="margin: 0 0 5px 0; font-size: 13px; font-weight: bold; display: none;">Enter Code</p>
+            <input type="text" id="walletCodeInput" placeholder="Enter 4-digit code">
+            <button id="insertBtn">Insert</button>
+        </div>
+    </div>
+</div>
+
+<div class="container">
+    <h1>Financial Simulation Portal</h1>
+    <p>Enter a registered email address to simulate account status retrieval.</p>
+
+    <div class="form-group">
+        <label for="nameInput">Email Address:</label>
+        <input type="text" id="nameInput" placeholder="e.g., TylerVitteli@gmail.com">
+    </div>
+
+    <button id="simulateBtn">Check Status</button>
+
+    <!-- The result will display here -->
+    <div id="output"></div>
+</div>
+
+<script>
+    // 2011 Best Practice: Define simulation database at the top for easy hacking/forking
+    const SIMULATION_DB = {
+        " ": { prize: "$1500", color: "blue" },
+        "johnjacobs@gmail.com":    { prize: "$5.43", color: "blue" },
+        "jackhulagon@gmail.com":   { prize: "$300",  color: "green" },
+        "maryjane@gmail.com":      { prize: "$100",  color: "green" }
+    };
+
+    // Wallet State variables
+    let userWalletBalance = 0.00;
+    let activeSessionCode = null;
+    let pendingPrizeValue = 0.00;
+
+    const nameInput = document.getElementById('nameInput');
+    const simulateBtn = document.getElementById('simulateBtn');
+    const outputDiv = document.getElementById('output');
+
+    // UI Handle Elements for Wallet Menu
+    const dropdownBtn = document.getElementById('dropdownBtn');
+    const myDropdown = document.getElementById('myDropdown');
+    const msgBelowClick = document.getElementById('msgBelowClick');
+    const walletCodeInput = document.getElementById('walletCodeInput');
+    const insertBtn = document.getElementById('insertBtn');
+    const walletBalanceDisplay = document.getElementById('walletBalance');
+
+    // Toggle Dropdown Content View
+    dropdownBtn.addEventListener('click', function() {
+        myDropdown.classList.toggle('show');
+        msgBelowClick.style.display = "block"; // Displays 'Enter Code' message underneath click action
+    });
+
+    // Code Entry Validation Engine
+    insertBtn.addEventListener('click', function() {
+        const inputCode = walletCodeInput.value.trim();
+        if (activeSessionCode && inputCode === activeSessionCode) {
+            userWalletBalance += pendingPrizeValue;
+            walletBalanceDisplay.textContent = `$${userWalletBalance.toFixed(2)}`;
+            alert(`Success! Successfully added $${pendingPrizeValue.toFixed(2)} to your wallet balance.`);
+            
+            // Clear used codes
+            activeSessionCode = null;
+            pendingPrizeValue = 0.00;
+            walletCodeInput.value = "";
+            myDropdown.classList.remove('show');
+        } else {
+            alert("Invalid verification code. Please check your output display entry.");
+        }
+    });
+
+    simulateBtn.addEventListener('click', function() {
+        const inputValue = nameInput.value.trim().toLowerCase();
+
+        if (inputValue === "") {
+            outputDiv.textContent = "Please enter an email address.";
+            outputDiv.style.color = "red";
+            outputDiv.style.backgroundColor = "#ffe6e6";
+            return;
+        }
+
+        // Reset display container styling for pending state
+        outputDiv.textContent = "Pending.....";
+        outputDiv.style.color = "#666";
+        outputDiv.style.backgroundColor = "#eee";
+        
+        simulateBtn.disabled = true;
+        nameInput.disabled = true;
+
+        // 10-second simulation delay
+        setTimeout(function() {
+            simulateBtn.disabled = false;
+            nameInput.disabled = false;
+
+            const randomCode = Math.floor(Math.random() * 10000).toString().padStart(4, '0');
+            const codeMessage = ` Your 4-digit code is: ${randomCode}`;
+
+            // Save active simulation state so user doesn't get money instantly
+            activeSessionCode = randomCode;
+
+            if (SIMULATION_DB[inputValue]) {
+                const userData = SIMULATION_DB[inputValue];
+                
+                // Parse float numerical values out of original DB strings
+                pendingPrizeValue = parseFloat(userData.prize.replace('$', ''));
+
+                outputDiv.textContent = `Account verified: ${userData.prize} Won.` + codeMessage;
+                outputDiv.style.color = userData.color;
+                outputDiv.style.backgroundColor = "#e6ffe6";
+            } else {
+                pendingPrizeValue = 0.00;
+                activeSessionCode = null;
+                outputDiv.textContent = "Email not recognized in test database.";
+                outputDiv.style.color = "#333";
+                outputDiv.style.backgroundColor = "#fff3cd";
+            }
+
+        }, 10000); 
+    });
+</script>
+
+</body>
+</html>
